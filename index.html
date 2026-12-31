@@ -3,333 +3,430 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Petualangan Nusantara 2D</title>
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#102d22;color:white;
+ margin:0;background:#103526;color:white;
  font-family:Arial,sans-serif;text-align:center;
+ user-select:none;touch-action:manipulation;
 }
-h1{color:#ffdc60;font-size:25px;margin:18px 4px 8px}
-p{margin:8px}
-.panel{padding:10px}
-select,button{
- border:0;border-radius:12px;padding:13px;
- font-size:15px;font-weight:bold;
+header{padding:15px 8px 10px}
+h1{color:#ffdc45;font-size:clamp(22px,5vw,34px);margin:5px}
+header p{margin:8px;font-size:16px}
+.panel{padding:8px}
+select{
+ padding:12px;border:0;border-radius:12px;
+ font-size:17px;font-weight:bold;margin:8px;
 }
-select{background:white;color:#173b2b}
-button{background:#ffca35;color:#182719}
+.info{font-size:18px;font-weight:bold;margin:10px}
 #game{
- display:block;width:100%;max-width:850px;
- height:auto;margin:12px auto;
- border:4px solid white;background:#79c8ed;
+ display:block;width:calc(100% - 12px);
+ max-width:900px;height:auto;aspect-ratio:16/9;
+ margin:8px auto;background:#70c9ed;
+ border:5px solid white;border-radius:5px;
+}
+#message{
+ min-height:30px;padding:8px;color:#ffe77a;
+ font-weight:bold;font-size:17px;
+}
+.controls{
+ max-width:600px;margin:8px auto;
+ display:flex;justify-content:center;
+ flex-wrap:wrap;gap:10px;padding:5px;
+}
+button{
+ border:0;border-radius:15px;
+ background:#ffca35;color:#172b20;
+ padding:15px 20px;font-size:19px;
+ font-weight:bold;min-width:95px;
+ box-shadow:0 4px #b27c12;
  touch-action:none;
 }
-.info{font-size:19px;font-weight:bold}
-.controls{
- display:flex;justify-content:center;gap:10px;
- flex-wrap:wrap;padding:10px;
-}
-.controls button{min-width:90px;min-height:55px;font-size:20px}
-#message{min-height:25px;color:#ffe58a;font-weight:bold}
+button:active{transform:translateY(3px);box-shadow:0 1px #b27c12}
+.move{min-width:85px;font-size:25px}
+.start{background:#65df83}
+small{display:block;padding:15px;color:#c5dfd0}
 </style>
 </head>
 <body>
+
+<header>
 <h1>🌴 PETUALANGAN NUSANTARA 🌴</h1>
 <p>Jelajahi hutan bersama sahabatmu!</p>
+</header>
 
 <div class="panel">
-<label for="hero">Pilih karakter: </label>
-<select id="hero" onchange="chooseHero()">
-<option value="Bima">Bima - Biru</option>
-<option value="Raka">Raka - Hijau</option>
-<option value="Dion">Dion - Merah</option>
-<option value="Aldi">Aldi - Kuning</option>
+<label for="hero">Pilih karakter:</label>
+<select id="hero">
+<option value="bima">Bima - Biru</option>
+<option value="raka">Raka - Hijau</option>
+<option value="dion">Dion - Merah</option>
+<option value="aldi">Aldi - Kuning</option>
 </select>
-</div>
-
 <div class="info">
-<span id="level">Level 1</span> |
-<span id="coins">Koin: 0</span> |
-<span id="score">Poin: 0</span>
+Level <span id="level">1</span> |
+Koin <span id="coins">0</span> |
+Poin <span id="score">0</span> |
+❤️ <span id="lives">3</span>
+</div>
 </div>
 
-<canvas id="game" width="850" height="420"></canvas>
+<canvas id="game" width="960" height="540"></canvas>
 
-<div id="message">Tekan MULAI untuk berpetualang!</div>
+<div id="message">Tekan MULAI untuk memulai petualangan!</div>
 
 <div class="controls">
-<button onclick="startGame()">▶ MULAI</button>
-<button id="left">⬅️</button>
-<button id="right">➡️</button>
-<button onclick="jump()">⬆️ LOMPAT</button>
-<button onclick="startGame()">🔄 ULANGI</button>
+<button class="start" id="start">▶ MULAI</button>
+<button class="move" id="left">⬅</button>
+<button class="move" id="right">➡</button>
+<button id="jump">⬆ LOMPAT</button>
+<button id="restart">🔄 ULANGI</button>
 </div>
+
+<small>Petualangan Nusantara 2D • Versi 2.0</small>
 
 <script>
 const canvas=document.getElementById("game");
 const ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
 
-let hero="Bima";
-let colors={
- Bima:"#2589ed",
- Raka:"#26b85b",
- Dion:"#e64b43",
- Aldi:"#f5c52d"
+const colors={
+ bima:{shirt:"#2585ed",pants:"#202b42",hair:"#24202a"},
+ raka:{shirt:"#22a65a",pants:"#202b42",hair:"#24202a"},
+ dion:{shirt:"#e74848",pants:"#202b42",hair:"#24202a"},
+ aldi:{shirt:"#ffcc27",pants:"#80522d",hair:"#24202a"}
 };
 
-let player={x:110,y:300,w:34,h:55,vy:0};
-let ground=355;
-let camera=0;
-let coins=0;
-let score=0;
-let level=1;
-let running=false;
-let jumping=false;
+let hero="bima";
+let player={x:90,y:380,vx:0,vy:0,w:38,h:66};
+let camera=0,score=0,coins=0,lives=3,level=1;
+let running=false,gameOver=false;
 let keys={left:false,right:false};
-let obstacles=[];
-let treasures=[];
-let distance=0;
+let collected=new Set();
 let lastTime=0;
 
-function chooseHero(){
- hero=document.getElementById("hero").value;
- draw();
-}
+const ground=450;
+const worldWidth=9000;
 
-function makeWorld(){
- obstacles=[];
- treasures=[];
- for(let i=0;i<18;i++){
-  let x=430+i*330;
-  obstacles.push({x:x,y:ground-38,w:38,h:38});
-  treasures.push({x:x+100,y:ground-95,taken:false});
+function makeCoins(){
+ let a=[];
+ for(let x=350;x<worldWidth;x+=250){
+  a.push({x:x,y:ground-95-(Math.sin(x)*25),taken:false});
  }
+ return a;
 }
+let treasure=makeCoins();
 
-function startGame(){
- player.x=110;
- player.y=300;
- player.vy=0;
- camera=0;
- coins=0;
- score=0;
- level=1;
- distance=0;
- running=true;
- jumping=false;
- keys.left=false;
- keys.right=false;
- makeWorld();
- document.getElementById("message").innerText="Ayo berpetualang!";
- updateInfo();
- lastTime=performance.now();
- requestAnimationFrame(loop);
-}
-
-function jump(){
- if(!running)return;
- if(player.y>=ground-player.h-1){
-  player.vy=-570;
+function makeEnemies(){
+ let a=[];
+ for(let x=650;x<worldWidth;x+=850){
+  a.push({x:x,y:ground-35,alive:true,dir:1});
  }
+ return a;
+}
+let enemies=makeEnemies();
+
+let obstacles=[];
+for(let x=500;x<worldWidth;x+=650){
+ obstacles.push({x:x,w:42,h:45});
 }
 
-function updateInfo(){
- document.getElementById("coins").innerText="Koin: "+coins;
- document.getElementById("score").innerText="Poin: "+score;
- document.getElementById("level").innerText="Level "+level;
-}
+function drawBackground(){
+ let sky=ctx.createLinearGradient(0,0,0,ground);
+ sky.addColorStop(0,"#63c2ed");
+ sky.addColorStop(1,"#d7f1c7");
+ ctx.fillStyle=sky;ctx.fillRect(0,0,960,540);
 
-function drawHero(x,y){
- ctx.fillStyle="#34251e";
- ctx.beginPath();
- ctx.arc(x+17,y+9,15,0,Math.PI*2);
- ctx.fill();
+ ctx.fillStyle="#ffe27a";
+ ctx.beginPath();ctx.arc(820,85,42,0,Math.PI*2);ctx.fill();
 
- ctx.fillStyle="#f3c49b";
- ctx.beginPath();
- ctx.arc(x+17,y+13,12,0,Math.PI*2);
- ctx.fill();
-
- ctx.fillStyle="#34251e";
- ctx.fillRect(x+8,y+1,18,5);
-
- ctx.fillStyle="#222";
- ctx.fillRect(x+11,y+12,3,3);
- ctx.fillRect(x+21,y+12,3,3);
-
- ctx.fillStyle=colors[hero];
- ctx.fillRect(x+3,y+27,28,23);
-
- ctx.fillStyle="#292c39";
- ctx.fillRect(x+5,y+48,10,9);
- ctx.fillRect(x+20,y+48,10,9);
-}
-
-function background(){
- ctx.fillStyle="#72c8ee";
- ctx.fillRect(0,0,850,420);
-
- ctx.fillStyle="#fff2bd";
- ctx.beginPath();
- ctx.arc(720,70,34,0,Math.PI*2);
- ctx.fill();
-
- for(let i=0;i<9;i++){
-  let x=((i*160-camera*.3)%1050+1050)%1050-80;
-  ctx.fillStyle="#397b42";
+ for(let i=0;i<12;i++){
+  let x=((i*180-camera*.3)%1200+1200)%1200-100;
+  ctx.fillStyle="#459c58";
   ctx.beginPath();
-  ctx.arc(x,245,55,0,Math.PI*2);
+  ctx.arc(x,ground-90,75,Math.PI,0);
   ctx.fill();
-  ctx.fillStyle="#73502f";
-  ctx.fillRect(x-7,245,14,110);
+  ctx.fillRect(x-65,ground-95,130,75);
+  ctx.fillStyle="#76502e";
+  ctx.fillRect(x-9,ground-35,18,65);
  }
 
- ctx.fillStyle="#459c4b";
- ctx.fillRect(0,280,850,75);
+ ctx.fillStyle="#37834b";
+ ctx.fillRect(0,ground,960,90);
+ ctx.fillStyle="#76502e";
+ ctx.fillRect(0,ground+90,960,30);
 
- ctx.fillStyle="#77502e";
- ctx.fillRect(0,ground,850,65);
-
- ctx.fillStyle="#8bc65b";
- for(let i=0;i<30;i++){
-  let x=((i*55-camera)%900+900)%900;
-  ctx.fillRect(x,ground,22,5);
+ for(let x=0;x<1000;x+=45){
+  ctx.fillStyle="#285c39";
+  ctx.fillRect(x,ground+8,30,5);
  }
+}
+
+function drawCharacter(x,y){
+ const c=colors[hero];
+ ctx.save();
+ ctx.translate(x,y);
+
+ // Kaki
+ ctx.fillStyle=c.pants;
+ ctx.fillRect(5,43,12,20);
+ ctx.fillRect(22,43,12,20);
+
+ // Sepatu
+ ctx.fillStyle="#33251d";
+ ctx.fillRect(2,59,17,7);
+ ctx.fillRect(20,59,17,7);
+
+ // Badan
+ ctx.fillStyle=c.shirt;
+ ctx.fillRect(3,20,34,29);
+
+ // Tangan
+ ctx.fillStyle="#f1b98d";
+ ctx.fillRect(-4,25,8,20);
+ ctx.fillRect(35,25,8,20);
+
+ // Kepala
+ ctx.fillStyle="#f1b98d";
+ ctx.beginPath();
+ ctx.arc(20,12,18,0,Math.PI*2);
+ ctx.fill();
+
+ // Rambut
+ ctx.fillStyle=c.hair;
+ ctx.beginPath();
+ ctx.arc(20,7,18,Math.PI,Math.PI*2);
+ ctx.lineTo(38,12);
+ ctx.lineTo(31,8);
+ ctx.lineTo(24,13);
+ ctx.lineTo(14,7);
+ ctx.lineTo(4,15);
+ ctx.fill();
+
+ // Mata
+ ctx.fillStyle="#202020";
+ ctx.beginPath();
+ ctx.arc(13,13,2,0,Math.PI*2);
+ ctx.arc(27,13,2,0,Math.PI*2);
+ ctx.fill();
+
+ // Senyum
+ ctx.strokeStyle="#713d2e";
+ ctx.lineWidth=2;
+ ctx.beginPath();
+ ctx.arc(20,16,7,0.2,Math.PI-0.2);
+ ctx.stroke();
+
+ ctx.restore();
+}
+
+function drawCoin(c){
+ ctx.fillStyle="#f9c928";
+ ctx.beginPath();ctx.arc(c.x-camera,c.y,12,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#d18b00";ctx.lineWidth=3;ctx.stroke();
+ ctx.fillStyle="#fff2a4";
+ ctx.beginPath();ctx.arc(c.x-camera-4,c.y-4,3,0,Math.PI*2);ctx.fill();
+}
+
+function drawEnemy(e){
+ let x=e.x-camera;
+ ctx.font="34px Arial";
+ ctx.fillText("🐒",x-15,e.y+5);
+}
+
+function drawObstacle(o){
+ let x=o.x-camera;
+ ctx.fillStyle="#92572e";
+ ctx.fillRect(x,ground-o.h,o.w,o.h);
+ ctx.fillStyle="#c58a45";
+ ctx.fillRect(x+5,ground-o.h+5,o.w-10,8);
 }
 
 function draw(){
- background();
+ ctx.clearRect(0,0,960,540);
+ drawBackground();
 
- treasures.forEach(c=>{
-  if(c.taken)return;
-  let x=c.x-camera;
-  if(x>-30&&x<880){
-   ctx.fillStyle="#ffd52d";
-   ctx.beginPath();
-   ctx.arc(x,c.y,12,0,Math.PI*2);
-   ctx.fill();
-   ctx.fillStyle="#fff6a0";
-   ctx.fillRect(x-3,c.y-7,4,13);
-  }
+ treasure.forEach(c=>{
+  if(!c.taken)drawCoin(c);
  });
 
- obstacles.forEach(o=>{
-  let x=o.x-camera;
-  if(x>-60&&x<900){
-   ctx.font="34px Arial";
-   ctx.fillText("🐒",x,o.y+32);
-  }
- });
+ obstacles.forEach(drawObstacle);
+ enemies.forEach(e=>{if(e.alive)drawEnemy(e)});
 
- drawHero(player.x-camera,player.y);
+ drawCharacter(player.x-camera,player.y);
 
  if(!running){
-  ctx.fillStyle="rgba(0,0,0,.35)";
-  ctx.fillRect(0,0,850,420);
-  ctx.fillStyle="white";
-  ctx.font="bold 30px Arial";
+  ctx.fillStyle="rgba(0,0,0,.48)";
+  ctx.fillRect(0,0,960,540);
   ctx.textAlign="center";
-  ctx.fillText("PETUALANGAN NUSANTARA",425,190);
-  ctx.font="18px Arial";
-  ctx.fillText("Tekan MULAI untuk bermain",425,230);
+  ctx.fillStyle="#fff";
+  ctx.font="bold 34px Arial";
+  ctx.fillText(gameOver?"PETUALANGAN SELESAI":"PETUALANGAN NUSANTARA",480,235);
+  ctx.font="21px Arial";
+  ctx.fillText(gameOver?"Tekan ULANGI untuk bermain lagi":"Tekan MULAI untuk bermain",480,280);
   ctx.textAlign="left";
  }
 }
 
-function loop(now){
+function update(){
  if(!running)return;
 
- let dt=Math.min((now-lastTime)/1000,.04);
- lastTime=now;
+ player.vx=0;
+ if(keys.left)player.vx=-4.5;
+ if(keys.right)player.vx=4.5;
 
- if(keys.right)player.x+=220*dt;
- if(keys.left)player.x=Math.max(0,player.x-220*dt);
+ player.x+=player.vx;
+ player.x=Math.max(0,Math.min(worldWidth-50,player.x));
 
- distance+=180*dt;
- camera=Math.max(0,distance-150);
+ player.vy+=0.65;
+ player.y+=player.vy;
 
- player.vy+=1400*dt;
- player.y+=player.vy*dt;
-
- if(player.y>ground-player.h){
+ if(player.y+player.h>=ground){
   player.y=ground-player.h;
   player.vy=0;
+  player.onGround=true;
+ }else{
+  player.onGround=false;
  }
 
- let worldX=player.x+camera;
+ camera=Math.max(0,player.x-300);
 
- treasures.forEach(c=>{
+ treasure.forEach(c=>{
   if(!c.taken &&
-    Math.abs(worldX-c.x)<28 &&
-    Math.abs(player.y+25-c.y)<65){
-   c.taken=true;
-   coins++;
-   score+=10;
+   Math.abs(player.x-c.x)<35 &&
+   Math.abs(player.y+30-c.y)<65){
+    c.taken=true;
+    coins++;
+    score+=10;
+    updateInfo();
   }
  });
 
  obstacles.forEach(o=>{
-  let hit=worldX+player.w>o.x &&
-          worldX<o.x+o.w &&
-          player.y+player.h>o.y+8;
-
-  if(hit){
-   running=false;
-   document.getElementById("message").innerText=
-   "Petualangan terhenti! Tekan ULANGI untuk mencoba lagi.";
-  }
+  let hit=player.x+player.w>o.x &&
+   player.x<o.x+o.w &&
+   player.y+player.h>ground-o.h;
+  if(hit)hurt();
  });
 
- let newLevel=1+Math.floor(distance/1700);
- if(newLevel>level){
-  level=newLevel;
-  score+=50;
-  document.getElementById("message").innerText=
-  "Hebat! Anda memasuki Level "+level;
- }
+ enemies.forEach(e=>{
+  if(!e.alive)return;
+  let hit=player.x+player.w>e.x-12 &&
+   player.x<e.x+30 &&
+   player.y+player.h>e.y-30;
+  if(hit)hurt();
+ });
 
- if(worldX>5900){
+ level=1+Math.floor(player.x/1800);
+
+ if(player.x>=worldWidth-100){
   running=false;
-  score+=100;
-  document.getElementById("message").innerText=
-  "🏆 SELAMAT! Petualangan berhasil diselesaikan!";
+  gameOver=true;
+  $("message").textContent="🏆 SELAMAT! Petualangan berhasil diselesaikan!";
  }
 
- score+=Math.floor(10*dt);
  updateInfo();
- draw();
-
- if(running)requestAnimationFrame(loop);
 }
 
-function control(id,key){
- const b=document.getElementById(id);
+let invulnerable=0;
+function hurt(){
+ if(invulnerable>0)return;
+ invulnerable=70;
+ lives--;
+ player.vy=-5;
+ player.x=Math.max(0,player.x-100);
+ if(lives<=0){
+  running=false;
+  gameOver=true;
+  $("message").textContent="Petualangan terhenti! Tekan ULANGI.";
+ }
+ updateInfo();
+}
+
+function updateInfo(){
+ $("score").textContent=score;
+ $("coins").textContent=coins;
+ $("lives").textContent=lives;
+ $("level").textContent=level;
+}
+
+function loop(time){
+ if(time-lastTime>16){
+  update();
+  if(invulnerable>0)invulnerable--;
+  draw();
+  lastTime=time;
+ }
+ requestAnimationFrame(loop);
+}
+
+function jump(){
+ if(running&&player.onGround){
+  player.vy=-13;
+  player.onGround=false;
+ }
+}
+
+function startGame(){
+ if(gameOver)return;
+ running=true;
+ $("message").textContent="Ayo berpetualang! Kumpulkan koin!";
+}
+
+function resetGame(){
+ player={x:90,y:ground-66,vx:0,vy:0,w:38,h:66,onGround:true};
+ camera=0;score=0;coins=0;lives=3;level=1;
+ treasure=makeCoins();
+ enemies=makeEnemies();
+ gameOver=false;
+ running=false;
+ invulnerable=0;
+ updateInfo();
+ $("message").textContent="Tekan MULAI untuk memulai petualangan!";
+ draw();
+}
+
+$("hero").addEventListener("change",e=>{
+ hero=e.target.value;
+ draw();
+});
+
+$("start").addEventListener("click",startGame);
+$("restart").addEventListener("click",resetGame);
+$("jump").addEventListener("pointerdown",e=>{
+ e.preventDefault();jump();
+});
+
+function bindMove(id,key){
+ const b=$(id);
  b.addEventListener("pointerdown",e=>{
   e.preventDefault();keys[key]=true;
+  if(b.setPointerCapture)b.setPointerCapture(e.pointerId);
  });
- ["pointerup","pointerleave","pointercancel"].forEach(ev=>{
-  b.addEventListener(ev,()=>keys[key]=false);
+ ["pointerup","pointercancel","lostpointercapture"].forEach(type=>{
+  b.addEventListener(type,()=>keys[key]=false);
  });
 }
+bindMove("left","left");
+bindMove("right","right");
 
-control("left","left");
-control("right","right");
-
-document.addEventListener("keydown",e=>{
- if(e.key==="ArrowRight")keys.right=true;
- if(e.key==="ArrowLeft")keys.left=true;
+window.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
+ if(e.key==="ArrowRight"||e.key==="d")keys.right=true;
  if(e.key==="ArrowUp"||e.key===" ")jump();
 });
-document.addEventListener("keyup",e=>{
- if(e.key==="ArrowRight")keys.right=false;
- if(e.key==="ArrowLeft")keys.left=false;
+window.addEventListener("keyup",e=>{
+ if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
+ if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
+});
+window.addEventListener("blur",()=>{
+ keys.left=false;keys.right=false;
 });
 
-makeWorld();
-draw();
+resetGame();
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
-
