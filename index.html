@@ -1,94 +1,334 @@
-DOCTYPE html>
+
+<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Petualangan Nusantara</title>
+<title>Petualangan Nusantara 2D</title>
 <style>
-body {
-  margin: 0;
-  background: #142d23;
-  color: white;
-  font-family: Arial;
-  text-align: center;
+*{box-sizing:border-box}
+body{
+ margin:0;background:#102d22;color:white;
+ font-family:Arial,sans-serif;text-align:center;
 }
-h2 { color: #ffdf70; }
-#game {
-  position: relative;
-  max-width: 600px;
-  margin: auto;
-  background: linear-gradient(#66b9e8 0 55%,#45934b 55%);
-  height: 330px;
-  overflow: hidden;
-  border: 4px solid #fff;
+h1{color:#ffdc60;font-size:25px;margin:18px 4px 8px}
+p{margin:8px}
+.panel{padding:10px}
+select,button{
+ border:0;border-radius:12px;padding:13px;
+ font-size:15px;font-weight:bold;
 }
-.player {
-  position: absolute;
-  bottom: 35px;
-  font-size: 48px;
-  left: 35px;
+select{background:white;color:#173b2b}
+button{background:#ffca35;color:#182719}
+#game{
+ display:block;width:100%;max-width:850px;
+ height:auto;margin:12px auto;
+ border:4px solid white;background:#79c8ed;
+ touch-action:none;
 }
-.enemy {
-  position: absolute;
-  bottom: 35px;
-  right: 20px;
-  font-size: 42px;
+.info{font-size:19px;font-weight:bold}
+.controls{
+ display:flex;justify-content:center;gap:10px;
+ flex-wrap:wrap;padding:10px;
 }
-#ground {
-  position: absolute;
-  bottom: 0;
-  height: 35px;
-  width: 100%;
-  background: #76502c;
-}
-button {
-  padding: 13px 20px;
-  margin: 8px;
-  border: 0;
-  border-radius: 10px;
-  background: #ffc832;
-  font-weight: bold;
-}
+.controls button{min-width:90px;min-height:55px;font-size:20px}
+#message{min-height:25px;color:#ffe58a;font-weight:bold}
 </style>
 </head>
 <body>
-<h2>🌴 PETUALANGAN NUSANTARA 🌴</h2>
-<p>Bima, Raka, Dion dan Aldi</p>
-<div id="game">
-  <div class="player" id="player">🧑🏻</div>
-  <div class="enemy">🐒</div>
-  <div id="ground"></div>
+<h1>🌴 PETUALANGAN NUSANTARA 🌴</h1>
+<p>Jelajahi hutan bersama sahabatmu!</p>
+
+<div class="panel">
+<label for="hero">Pilih karakter: </label>
+<select id="hero" onchange="chooseHero()">
+<option value="Bima">Bima - Biru</option>
+<option value="Raka">Raka - Hijau</option>
+<option value="Dion">Dion - Merah</option>
+<option value="Aldi">Aldi - Kuning</option>
+</select>
 </div>
-<h3 id="score">Poin: 0</h3>
-<button onclick="move(25)">➡️ BERGERAK</button>
+
+<div class="info">
+<span id="level">Level 1</span> |
+<span id="coins">Koin: 0</span> |
+<span id="score">Poin: 0</span>
+</div>
+
+<canvas id="game" width="850" height="420"></canvas>
+
+<div id="message">Tekan MULAI untuk berpetualang!</div>
+
+<div class="controls">
+<button onclick="startGame()">▶ MULAI</button>
+<button id="left">⬅️</button>
+<button id="right">➡️</button>
 <button onclick="jump()">⬆️ LOMPAT</button>
-<button onclick="resetGame()">ULANGI</button>
+<button onclick="startGame()">🔄 ULANGI</button>
+</div>
+
 <script>
-let x = 35;
-let score = 0;
-let jumping = false;
-function move(n) {
-  x = Math.min(520, x + n);
-  document.getElementById("player").style.left = x + "px";
-  score++;
-  document.getElementById("score").innerText = "Poin: " + score;
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let hero="Bima";
+let colors={
+ Bima:"#2589ed",
+ Raka:"#26b85b",
+ Dion:"#e64b43",
+ Aldi:"#f5c52d"
+};
+
+let player={x:110,y:300,w:34,h:55,vy:0};
+let ground=355;
+let camera=0;
+let coins=0;
+let score=0;
+let level=1;
+let running=false;
+let jumping=false;
+let keys={left:false,right:false};
+let obstacles=[];
+let treasures=[];
+let distance=0;
+let lastTime=0;
+
+function chooseHero(){
+ hero=document.getElementById("hero").value;
+ draw();
 }
-function jump() {
-  if (jumping) return;
-  jumping = true;
-  const p = document.getElementById("player");
-  p.style.transform = "translateY(-90px)";
-  setTimeout(() => {
-    p.style.transform = "translateY(0)";
-    jumping = false;
-  }, 600);
+
+function makeWorld(){
+ obstacles=[];
+ treasures=[];
+ for(let i=0;i<18;i++){
+  let x=430+i*330;
+  obstacles.push({x:x,y:ground-38,w:38,h:38});
+  treasures.push({x:x+100,y:ground-95,taken:false});
+ }
 }
-function resetGame() {
-  x = 35;
-  score = 0;
-  document.getElementById("player").style.left = x + "px";
-  document.getElementById("score").innerText = "Poin: 0";
+
+function startGame(){
+ player.x=110;
+ player.y=300;
+ player.vy=0;
+ camera=0;
+ coins=0;
+ score=0;
+ level=1;
+ distance=0;
+ running=true;
+ jumping=false;
+ keys.left=false;
+ keys.right=false;
+ makeWorld();
+ document.getElementById("message").innerText="Ayo berpetualang!";
+ updateInfo();
+ lastTime=performance.now();
+ requestAnimationFrame(loop);
 }
+
+function jump(){
+ if(!running)return;
+ if(player.y>=ground-player.h-1){
+  player.vy=-570;
+ }
+}
+
+function updateInfo(){
+ document.getElementById("coins").innerText="Koin: "+coins;
+ document.getElementById("score").innerText="Poin: "+score;
+ document.getElementById("level").innerText="Level "+level;
+}
+
+function drawHero(x,y){
+ ctx.fillStyle="#34251e";
+ ctx.beginPath();
+ ctx.arc(x+17,y+9,15,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.fillStyle="#f3c49b";
+ ctx.beginPath();
+ ctx.arc(x+17,y+13,12,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.fillStyle="#34251e";
+ ctx.fillRect(x+8,y+1,18,5);
+
+ ctx.fillStyle="#222";
+ ctx.fillRect(x+11,y+12,3,3);
+ ctx.fillRect(x+21,y+12,3,3);
+
+ ctx.fillStyle=colors[hero];
+ ctx.fillRect(x+3,y+27,28,23);
+
+ ctx.fillStyle="#292c39";
+ ctx.fillRect(x+5,y+48,10,9);
+ ctx.fillRect(x+20,y+48,10,9);
+}
+
+function background(){
+ ctx.fillStyle="#72c8ee";
+ ctx.fillRect(0,0,850,420);
+
+ ctx.fillStyle="#fff2bd";
+ ctx.beginPath();
+ ctx.arc(720,70,34,0,Math.PI*2);
+ ctx.fill();
+
+ for(let i=0;i<9;i++){
+  let x=((i*160-camera*.3)%1050+1050)%1050-80;
+  ctx.fillStyle="#397b42";
+  ctx.beginPath();
+  ctx.arc(x,245,55,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle="#73502f";
+  ctx.fillRect(x-7,245,14,110);
+ }
+
+ ctx.fillStyle="#459c4b";
+ ctx.fillRect(0,280,850,75);
+
+ ctx.fillStyle="#77502e";
+ ctx.fillRect(0,ground,850,65);
+
+ ctx.fillStyle="#8bc65b";
+ for(let i=0;i<30;i++){
+  let x=((i*55-camera)%900+900)%900;
+  ctx.fillRect(x,ground,22,5);
+ }
+}
+
+function draw(){
+ background();
+
+ treasures.forEach(c=>{
+  if(c.taken)return;
+  let x=c.x-camera;
+  if(x>-30&&x<880){
+   ctx.fillStyle="#ffd52d";
+   ctx.beginPath();
+   ctx.arc(x,c.y,12,0,Math.PI*2);
+   ctx.fill();
+   ctx.fillStyle="#fff6a0";
+   ctx.fillRect(x-3,c.y-7,4,13);
+  }
+ });
+
+ obstacles.forEach(o=>{
+  let x=o.x-camera;
+  if(x>-60&&x<900){
+   ctx.font="34px Arial";
+   ctx.fillText("🐒",x,o.y+32);
+  }
+ });
+
+ drawHero(player.x-camera,player.y);
+
+ if(!running){
+  ctx.fillStyle="rgba(0,0,0,.35)";
+  ctx.fillRect(0,0,850,420);
+  ctx.fillStyle="white";
+  ctx.font="bold 30px Arial";
+  ctx.textAlign="center";
+  ctx.fillText("PETUALANGAN NUSANTARA",425,190);
+  ctx.font="18px Arial";
+  ctx.fillText("Tekan MULAI untuk bermain",425,230);
+  ctx.textAlign="left";
+ }
+}
+
+function loop(now){
+ if(!running)return;
+
+ let dt=Math.min((now-lastTime)/1000,.04);
+ lastTime=now;
+
+ if(keys.right)player.x+=220*dt;
+ if(keys.left)player.x=Math.max(0,player.x-220*dt);
+
+ distance+=180*dt;
+ camera=Math.max(0,distance-150);
+
+ player.vy+=1400*dt;
+ player.y+=player.vy*dt;
+
+ if(player.y>ground-player.h){
+  player.y=ground-player.h;
+  player.vy=0;
+ }
+
+ let worldX=player.x+camera;
+
+ treasures.forEach(c=>{
+  if(!c.taken &&
+    Math.abs(worldX-c.x)<28 &&
+    Math.abs(player.y+25-c.y)<65){
+   c.taken=true;
+   coins++;
+   score+=10;
+  }
+ });
+
+ obstacles.forEach(o=>{
+  let hit=worldX+player.w>o.x &&
+          worldX<o.x+o.w &&
+          player.y+player.h>o.y+8;
+
+  if(hit){
+   running=false;
+   document.getElementById("message").innerText=
+   "Petualangan terhenti! Tekan ULANGI untuk mencoba lagi.";
+  }
+ });
+
+ let newLevel=1+Math.floor(distance/1700);
+ if(newLevel>level){
+  level=newLevel;
+  score+=50;
+  document.getElementById("message").innerText=
+  "Hebat! Anda memasuki Level "+level;
+ }
+
+ if(worldX>5900){
+  running=false;
+  score+=100;
+  document.getElementById("message").innerText=
+  "🏆 SELAMAT! Petualangan berhasil diselesaikan!";
+ }
+
+ score+=Math.floor(10*dt);
+ updateInfo();
+ draw();
+
+ if(running)requestAnimationFrame(loop);
+}
+
+function control(id,key){
+ const b=document.getElementById(id);
+ b.addEventListener("pointerdown",e=>{
+  e.preventDefault();keys[key]=true;
+ });
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>{
+  b.addEventListener(ev,()=>keys[key]=false);
+ });
+}
+
+control("left","left");
+control("right","right");
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowRight")keys.right=true;
+ if(e.key==="ArrowLeft")keys.left=true;
+ if(e.key==="ArrowUp"||e.key===" ")jump();
+});
+document.addEventListener("keyup",e=>{
+ if(e.key==="ArrowRight")keys.right=false;
+ if(e.key==="ArrowLeft")keys.left=false;
+});
+
+makeWorld();
+draw();
 </script>
 </body>
 </html>
