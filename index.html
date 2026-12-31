@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Petualangan Nusantara</title>
+<style>
+body {
+  margin: 0;
+  background: #142d23;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+}
+h2 { color: #ffdf70; }
+#game {
+  position: relative;
+  max-width: 600px;
+  margin: auto;
+  background: linear-gradient(#66b9e8 0 55%,#45934b 55%);
+  height: 330px;
+  overflow: hidden;
+  border: 4px solid #fff;
+}
+.player {
+  position: absolute;
+  bottom: 35px;
+  font-size: 48px;
+  left: 35px;
+}
+.enemy {
+  position: absolute;
+  bottom: 35px;
+  right: 20px;
+  font-size: 42px;
+}
+#ground {
+  position: absolute;
+  bottom: 0;
+  height: 35px;
+  width: 100%;
+  background: #76502c;
+}
+button {
+  padding: 13px 20px;
+  margin: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: #ffc832;
+  font-weight: bold;
+}
+</style>
+</head>
+<body>
+<h2>🌴 PETUALANGAN NUSANTARA 🌴</h2>
+<p>Bima, Raka, Dion dan Aldi</p>
+<div id="game">
+  <div class="player" id="player">🧑🏻</div>
+  <div class="enemy">🐒</div>
+  <div id="ground"></div>
+</div>
+<h3 id="score">Poin: 0</h3>
+<button onclick="move(25)">➡️ BERGERAK</button>
+<button onclick="jump()">⬆️ LOMPAT</button>
+<button onclick="resetGame()">ULANGI</button>
+<script>
+let x = 35;
+let score = 0;
+let jumping = false;
+function move(n) {
+  x = Math.min(520, x + n);
+  document.getElementById("player").style.left = x + "px";
+  score++;
+  document.getElementById("score").innerText = "Poin: " + score;
+}
+function jump() {
+  if (jumping) return;
+  jumping = true;
+  const p = document.getElementById("player");
+  p.style.transform = "translateY(-90px)";
+  setTimeout(() => {
+    p.style.transform = "translateY(0)";
+    jumping = false;
+  }, 600);
+}
+function resetGame() {
+  x = 35;
+  score = 0;
+  document.getElementById("player").style.left = x + "px";
+  document.getElementById("score").innerText = "Poin: 0";
+}
+</script>
+</body>
+</html>
