@@ -28,22 +28,23 @@ small{display:block;padding:15px;color:#c5dfd0}
 <option value="bima">Bima - Biru</option><option value="raka">Raka - Hijau</option>
 <option value="dion">Dion - Merah</option><option value="aldi">Aldi - Kuning</option>
 </select>
-<div class="info">Level <span id="level">1</span>/10 | Koin <span id="coins">0</span> | Poin <span id="score">0</span> | ❤️ <span id="lives">3</span><br>🏆 Rekor <span id="best">0</span></div>
+<div class="info">Level <span id="level">1</span>/10 | Koin <span id="coins">0</span> | Poin <span id="score">0</span> | ❤️ <span id="lives">3</span><br>🏆 Rekor <span id="best">0</span> | 🔓 Terbuka <span id="unlocked">1</span></div>
 </div>
 <canvas id="game" width="960" height="540"></canvas>
 <div id="message">Tekan MULAI untuk memulai petualangan!</div>
 <div class="controls">
 <button class="start" id="start">▶ MULAI</button><button class="utility" id="pause">⏸ JEDA</button><button class="move" id="left">⬅</button>
-<button class="move" id="right">➡</button><button id="jump">⬆ LOMPAT</button>
+<button class="move" id="right">➡</button><button id="jump">⬆ LOMPAT</button><button class="utility" id="power">⚡ JURUS</button>
 <button id="restart">🔄 ULANGI</button><button class="utility" id="sound">🔊 SUARA</button>
 </div>
-<small>Petualangan Nusantara 2D • Versi 3.1</small>
+<small>Petualangan Nusantara 2D • Versi 4.0</small>
 <script>
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d"),$=id=>document.getElementById(id);
 const colors={bima:{shirt:"#2585ed",pants:"#202b42"},raka:{shirt:"#22a65a",pants:"#202b42"},dion:{shirt:"#e74848",pants:"#202b42"},aldi:{shirt:"#ffcc27",pants:"#80522d"}};
 const ground=450,levelLength=1100,totalLevels=10,worldWidth=levelLength*totalLevels;
 let hero="bima",player={},camera=0,score=0,coins=0,lives=3,level=1,running=false,paused=false,gameOver=false,nextBonusLife=10;
-let keys={left:false,right:false},treasure=[],enemies=[],obstacles=[],lastTime=0,invulnerable=0,frame=0;
+let keys={left:false,right:false},treasure=[],enemies=[],obstacles=[],chests=[],bosses=[],shots=[],lastTime=0,invulnerable=0,frame=0,powerCooldown=0;
+let unlocked=Math.max(1,Number(localStorage.getItem("pn_unlocked")||1));
 let soundOn=true,audioCtx=null,best=Number(localStorage.getItem("pn_best")||0);
 $("best").textContent=best;
 function sound(freq=440,duration=.09,type="sine"){
@@ -51,7 +52,7 @@ function sound(freq=440,duration=.09,type="sine"){
  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.08,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}
 }
 function makeWorld(){
- treasure=[];enemies=[];obstacles=[];
+ treasure=[];enemies=[];obstacles=[];chests=[];bosses=[];shots=[];
  for(let lv=0;lv<totalLevels;lv++){
   let start=lv*levelLength;
   for(let x=start+220;x<start+levelLength-100;x+=190){
@@ -63,25 +64,29 @@ function makeWorld(){
   for(let x=start+330;x<start+levelLength-80;x+=360){
    obstacles.push({x,w:42,h:40+((lv%3)*5)});
   }
+  chests.push({x:start+650,y:ground-38,opened:false});
+  bosses.push({x:start+970,y:ground-94,hp:3,maxHp:3,alive:true,dir:1,min:start+920,max:start+1010});
  }
 }
 function resetGame(){
  player={x:70,y:ground-66,vx:0,vy:0,w:38,h:66,onGround:true,face:1};
- camera=0;score=0;coins=0;lives=3;level=1;running=false;paused=false;gameOver=false;nextBonusLife=10;invulnerable=0;frame=0;keys.left=keys.right=false;$("pause").textContent="⏸ JEDA";
+ camera=0;score=0;coins=0;lives=3;level=1;running=false;paused=false;gameOver=false;nextBonusLife=10;invulnerable=0;frame=0;powerCooldown=0;keys.left=keys.right=false;$("pause").textContent="⏸ JEDA";
  makeWorld();updateInfo();$("message").textContent="Tekan MULAI untuk memulai petualangan!";draw();
 }
 function updateInfo(){
- $("score").textContent=score;$("coins").textContent=coins;$("lives").textContent=lives;$("level").textContent=level;
+ $("score").textContent=score;$("coins").textContent=coins;$("lives").textContent=lives;$("level").textContent=level;$("unlocked").textContent=unlocked;
  if(score>best){best=score;localStorage.setItem("pn_best",best);$("best").textContent=best}
 }
 function drawBackground(){
- let sky=ctx.createLinearGradient(0,0,0,ground);sky.addColorStop(0,"#62bce8");sky.addColorStop(1,"#d9efc3");ctx.fillStyle=sky;ctx.fillRect(0,0,960,540);
+ const biomes=[{a:"#62bce8",b:"#d9efc3",leaf:"#32834c",floor:"#37834b",name:"HUTAN"},{a:"#f5b66b",b:"#ffe7ad",leaf:"#a8794a",floor:"#a66b37",name:"GUNUNG"},{a:"#4c9bc4",b:"#c4e6e8",leaf:"#527e82",floor:"#497b73",name:"GUA"},{a:"#42b9d4",b:"#f5df9c",leaf:"#d2a65a",floor:"#c59a51",name:"PANTAI"}];
+ const zone=Math.min(10,Math.floor(camera/levelLength)+1),biome=biomes[(zone-1)%4];
+ let sky=ctx.createLinearGradient(0,0,0,ground);sky.addColorStop(0,biome.a);sky.addColorStop(1,biome.b);ctx.fillStyle=sky;ctx.fillRect(0,0,960,540);
  ctx.fillStyle="#ffe27a";ctx.beginPath();ctx.arc(820,85,42,0,Math.PI*2);ctx.fill();
- for(let i=0;i<13;i++){let x=((i*180-camera*.28)%1200+1200)%1200-100;ctx.fillStyle=i%2?"#287d45":"#459c58";ctx.beginPath();ctx.arc(x,ground-90,75,Math.PI,0);ctx.fill();ctx.fillRect(x-65,ground-95,130,75);ctx.fillStyle="#76502e";ctx.fillRect(x-9,ground-35,18,65)}
- ctx.fillStyle="#37834b";ctx.fillRect(0,ground,960,90);ctx.fillStyle="#76502e";ctx.fillRect(0,ground+90,960,30);
+ for(let i=0;i<13;i++){let x=((i*180-camera*.28)%1200+1200)%1200-100;ctx.fillStyle=i%2?biome.leaf:"#459c58";ctx.beginPath();ctx.arc(x,ground-90,75,Math.PI,0);ctx.fill();ctx.fillRect(x-65,ground-95,130,75);ctx.fillStyle="#76502e";ctx.fillRect(x-9,ground-35,18,65)}
+ ctx.fillStyle=biome.floor;ctx.fillRect(0,ground,960,90);ctx.fillStyle="#76502e";ctx.fillRect(0,ground+90,960,30);
  for(let x=0;x<1000;x+=45){ctx.fillStyle="#285c39";ctx.fillRect(x,ground+8,30,5)}
  // Penanda level
- let marker=Math.floor(camera/levelLength)+1;ctx.fillStyle="rgba(255,255,255,.75)";ctx.font="bold 18px Arial";ctx.fillText("ZONA "+Math.min(totalLevels,marker),20,32);
+ let marker=Math.floor(camera/levelLength)+1;ctx.fillStyle="rgba(255,255,255,.75)";ctx.font="bold 18px Arial";ctx.fillText("ZONA "+Math.min(totalLevels,marker)+" • "+["HUTAN","GUNUNG","GUA","PANTAI"][(marker-1)%4],20,32);
 }
 function drawCharacter(x,y){
  const c=colors[hero],walking=running&&(keys.left||keys.right)&&player.onGround,step=walking?Math.sin(frame*.22)*5:0;
@@ -100,6 +105,9 @@ function draw(){
  treasure.forEach(c=>{if(!c.taken){let x=c.x-camera;ctx.fillStyle="#f9c928";ctx.beginPath();ctx.arc(x,c.y,12,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#d18b00";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#fff2a4";ctx.beginPath();ctx.arc(x-4,c.y-4,3,0,Math.PI*2);ctx.fill()}});
  obstacles.forEach(o=>{let x=o.x-camera;if(x>-60&&x<1020){ctx.fillStyle="#92572e";ctx.fillRect(x,ground-o.h,o.w,o.h);ctx.fillStyle="#c58a45";ctx.fillRect(x+5,ground-o.h+5,o.w-10,8)}});
  enemies.forEach(e=>{if(e.alive){ctx.font="34px Arial";ctx.fillText(e.type,e.x-camera-15,e.y+5)}});
+ chests.forEach(c=>{if(!c.opened){let x=c.x-camera;ctx.fillStyle="#995326";ctx.fillRect(x,c.y,42,34);ctx.fillStyle="#f4c542";ctx.fillRect(x,c.y+9,42,7);ctx.fillRect(x+17,c.y+7,8,12)}});
+ bosses.forEach(b=>{if(b.alive){let x=b.x-camera;ctx.font="58px Arial";ctx.fillText("👹",x-24,b.y+58);ctx.fillStyle="#321d1d";ctx.fillRect(x-36,b.y-13,72,9);ctx.fillStyle="#ed4949";ctx.fillRect(x-36,b.y-13,72*b.hp/b.maxHp,9);ctx.fillStyle="#fff";ctx.font="bold 14px Arial";ctx.fillText("BOS",x-14,b.y-19)}});
+ shots.forEach(sh=>{ctx.fillStyle="#ffe84d";ctx.beginPath();ctx.arc(sh.x-camera,sh.y,10,0,Math.PI*2);ctx.fill()});
  if(invulnerable===0||Math.floor(frame/5)%2===0)drawCharacter(player.x-camera,player.y);
  if(!running||paused){ctx.fillStyle="rgba(0,0,0,.48)";ctx.fillRect(0,0,960,540);ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font="bold 34px Arial";let heading=paused?"PERMAINAN DIJEDA":(gameOver?(level>=10&&player.x>=worldWidth-70?"PETUALANGAN TAMAT!":"PETUALANGAN SELESAI"):"PETUALANGAN NUSANTARA");ctx.fillText(heading,480,235);ctx.font="21px Arial";ctx.fillText(paused?"Tekan LANJUT untuk meneruskan":(gameOver?"Tekan ULANGI untuk bermain lagi":"Tekan MULAI untuk bermain"),480,280);ctx.textAlign="left"}
 }
@@ -109,9 +117,10 @@ function hurt(){
  updateInfo();
 }
 function update(){
- if(!running||paused)return;frame++;
+ if(!running||paused)return;frame++;if(powerCooldown>0)powerCooldown--;
  player.vx=0;if(keys.left){player.vx=-4.5;player.face=-1}if(keys.right){player.vx=4.5;player.face=1}
- player.x=Math.max(0,Math.min(worldWidth-55,player.x+player.vx));
+ let nextX=Math.max(0,Math.min(worldWidth-55,player.x+player.vx));
+ bosses.forEach(b=>{if(b.alive&&nextX+player.w>b.x-48&&player.x<=b.x-48)nextX=b.x-48-player.w});player.x=nextX;
  player.vy+=.62;player.y+=player.vy;
  if(player.y+player.h>=ground){player.y=ground-player.h;player.vy=0;player.onGround=true}else player.onGround=false;
  camera=Math.max(0,Math.min(worldWidth-960,player.x-300));
@@ -119,23 +128,28 @@ function update(){
   if(coins>=nextBonusLife){lives++;nextBonusLife+=10;$("message").textContent="❤️ Bonus! Kamu mendapat 1 nyawa tambahan!";sound(980,.18)}
   updateInfo()}});
  obstacles.forEach(o=>{if(player.x+player.w>o.x&&player.x<o.x+o.w&&player.y+player.h>ground-o.h&&player.y<ground)hurt()});
+ shots.forEach(sh=>{sh.x+=sh.vx;bosses.forEach(b=>{if(b.alive&&Math.abs(sh.x-b.x)<48&&Math.abs(sh.y-(b.y+25))<58){b.hp--;sh.x=worldWidth+200;sound(520,.08);if(b.hp<=0){b.alive=false;score+=150;coins+=3;$ ("message").textContent="🏆 Bos dikalahkan! +3 koin dan 150 poin!";sound(980,.2);updateInfo()}}})});
+ chests.forEach(c=>{if(!c.opened&&Math.abs(player.x-c.x)<42&&player.y+player.h>c.y){c.opened=true;coins+=5;score+=100;$("message").textContent="🎁 Peti harta terbuka! +5 koin dan 100 poin!";sound(880,.16);updateInfo()}});
+ bosses.forEach(b=>{if(!b.alive)return;b.x+=b.dir;if(b.x<b.min||b.x>b.max)b.dir*=-1;if(player.x+player.w>b.x-42&&player.x<b.x+42&&player.y+player.h>b.y&&player.y<b.y+65)hurt()});
  enemies.forEach(e=>{if(!e.alive)return;e.x+=e.dir*e.speed;if(e.x<e.min||e.x>e.max)e.dir*=-1;
   let hit=player.x+player.w>e.x-12&&player.x<e.x+30&&player.y+player.h>e.y-30&&player.y<e.y+10;
   if(hit){if(player.vy>2&&player.y+player.h<e.y+12){e.alive=false;player.vy=-9;score+=25;sound(600,.1);updateInfo()}else hurt()}
  });
  let newLevel=Math.min(totalLevels,Math.floor(player.x/levelLength)+1);
- if(newLevel>level){level=newLevel;$("message").textContent="⭐ Hebat! Selamat datang di Level "+level+"!";score+=50;sound(900,.18);updateInfo()}
+ if(newLevel>level){level=newLevel;unlocked=Math.max(unlocked,level);localStorage.setItem("pn_unlocked",unlocked);$("message").textContent="⭐ Hebat! Selamat datang di Level "+level+"!";score+=50;sound(900,.18);updateInfo()}
  if(player.x>=worldWidth-70){running=false;gameOver=true;level=10;score+=500;$("message").textContent="🏆 SELAMAT! Semua 10 level berhasil diselesaikan!";updateInfo()}
  if(invulnerable>0)invulnerable--;updateInfo();
 }
 function loop(time){if(time-lastTime>16){update();draw();lastTime=time}requestAnimationFrame(loop)}
 function jump(){if(running&&player.onGround){player.vy=-13;player.onGround=false;sound(340,.08)}}
+function usePower(){if(!running||paused||powerCooldown>0)return;shots.push({x:player.x+player.w,y:player.y+28,vx:player.face*10});powerCooldown=24;sound(720,.08);$("message").textContent="⚡ Jurus energi dilepaskan!"}
 function startGame(){if(gameOver)return;running=true;paused=false;$("pause").textContent="⏸ JEDA";$("message").textContent="Ayo berpetualang! Kumpulkan koin dan hindari musuh!"}
 function togglePause(){if(!running&&!paused)return;paused=!paused;$("pause").textContent=paused?"▶ LANJUT":"⏸ JEDA";$("message").textContent=paused?"Permainan dijeda. Tekan LANJUT untuk meneruskan.":"Lanjutkan petualanganmu!";draw()}
 function bindMove(id,key){const b=$(id);b.addEventListener("pointerdown",e=>{e.preventDefault();keys[key]=true;if(b.setPointerCapture)b.setPointerCapture(e.pointerId)});["pointerup","pointercancel","lostpointercapture"].forEach(t=>b.addEventListener(t,()=>keys[key]=false))}
 $("hero").addEventListener("change",e=>{hero=e.target.value;draw()});
 $("start").addEventListener("click",startGame);$("pause").addEventListener("click",togglePause);$("restart").addEventListener("click",resetGame);
 $("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});
+$("power").addEventListener("pointerdown",e=>{e.preventDefault();usePower()});
 $("sound").addEventListener("click",()=>{soundOn=!soundOn;$("sound").textContent=soundOn?"🔊 SUARA":"🔇 SENYAP";if(soundOn)sound(520,.08)});
 bindMove("left","left");bindMove("right","right");
 window.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;if(e.key==="ArrowRight"||e.key==="d")keys.right=true;if(e.key==="ArrowUp"||e.key===" ")jump()});
