@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Petualangan Nusantara 5.1</title>
+<title>Petualangan Nusantara 5.2</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#103526;color:#fff;font-family:Arial,sans-serif;text-align:center;user-select:none;touch-action:manipulation}
@@ -18,6 +18,12 @@ button{border:0;border-radius:15px;background:#ffca35;color:#172b20;padding:14px
 button:active{transform:translateY(3px);box-shadow:0 1px #b27c12}
 .move{min-width:80px;font-size:25px}.start{background:#65df83}.utility{background:#9fe0d0}
 small{display:block;padding:15px;color:#c5dfd0}
+#shopPanel{max-width:620px;margin:12px auto;padding:14px;background:#174a35;border:2px solid #ffcf43;border-radius:18px}
+#shopPanel[hidden]{display:none}.shopHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.shopGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-top:12px}
+.shopItem{background:#e2f6ed;color:#173326;border-radius:14px;padding:12px;box-shadow:0 4px #b27c12}
+.shopItem .emoji{font-size:30px}.shopItem h3{margin:5px 0;font-size:17px}.shopItem p{margin:5px 0;font-size:14px}
+.shopItem button{width:100%;margin-top:8px;font-size:15px;padding:10px;background:#ffca35;min-width:0}
 </style>
 </head>
 <body>
@@ -37,9 +43,10 @@ small{display:block;padding:15px;color:#c5dfd0}
 <button class="start" id="start">▶ MULAI</button><button class="utility" id="pause">⏸ JEDA</button><button class="move" id="left">⬅</button>
 <button class="move" id="right">➡</button><button id="jump">⬆ LOMPAT</button><button class="utility" id="power">⚡ JURUS</button>
 <button id="restart">🔄 ULANGI</button><button class="utility" id="sound">🔊 SUARA</button>
-<button class="utility" id="upgradeWeapon">⚔️ UPGRADE SENJATA</button><button class="utility" id="upgradeBoots">👟 UPGRADE LOMPAT</button><button class="utility" id="upgradeSpeed">🏃 UPGRADE KECEPATAN</button>
+<button class="utility" id="upgradeWeapon">⚔️ UPGRADE SENJATA</button><button class="utility" id="upgradeBoots">👟 UPGRADE LOMPAT</button><button class="utility" id="upgradeSpeed">🏃 UPGRADE KECEPATAN</button><button class="start" id="openShop">🏪 TOKO UPGRADE</button>
 </div>
-<small>Petualangan Nusantara 2D • Versi 5.1</small>
+<section id="shopPanel" hidden><div class="shopHead"><h2>🏪 TOKO UPGRADE</h2><strong>Koin: <span id="shopCoins">0</span></strong><button id="closeShop">✖ TUTUP</button></div><p>Pilih peningkatan untuk memperkuat petualanganmu.</p><div class="shopGrid"><article class="shopItem"><div class="emoji">⚔️</div><h3>Senjata</h3><p>Level: <b id="shopWeapon">0</b>/5</p><p>Jurus lebih kuat.</p><button id="shopBuyWeapon">BELI • <span id="costWeapon">10</span> KOIN</button></article><article class="shopItem"><div class="emoji">👟</div><h3>Lompatan</h3><p>Level: <b id="shopBoots">0</b>/5</p><p>Lompatan lebih tinggi.</p><button id="shopBuyBoots">BELI • <span id="costBoots">10</span> KOIN</button></article><article class="shopItem"><div class="emoji">🏃</div><h3>Kecepatan</h3><p>Level: <b id="shopSpeed">0</b>/5</p><p>Berlari lebih cepat.</p><button id="shopBuySpeed">BELI • <span id="costSpeed">10</span> KOIN</button></article></div></section>
+<small>Petualangan Nusantara 2D • Versi 5.2</small>
 <script>
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d"),$=id=>document.getElementById(id);
 const colors={bima:{shirt:"#2585ed",pants:"#202b42"},raka:{shirt:"#22a65a",pants:"#202b42"},dion:{shirt:"#e74848",pants:"#202b42"},aldi:{shirt:"#ffcc27",pants:"#80522d"}};
@@ -47,8 +54,9 @@ const ground=450,levelLength=1100,totalLevels=10,worldWidth=levelLength*totalLev
 let hero="bima",player={},camera=0,score=0,coins=0,lives=3,level=1,running=false,paused=false,gameOver=false,nextBonusLife=10;
 let keys={left:false,right:false},treasure=[],enemies=[],obstacles=[],chests=[],bosses=[],shots=[],lastTime=0,invulnerable=0,frame=0,powerCooldown=0;
 let unlocked=Math.max(1,Number(localStorage.getItem("pn_unlocked")||1));
-let saveData={weapon:0,boots:0,speed:0,bosses:0,chests:0,levels:0};
+let saveData={weapon:0,boots:0,speed:0,bosses:0,chests:0,levels:0,score:0,coins:0};
 try{const saved=JSON.parse(localStorage.getItem("pn_save_v5")||"{}");saveData={...saveData,...saved};}catch(e){}
+score=Math.max(0,Number(saveData.score)||0);coins=Math.max(0,Number(saveData.coins)||0);
 let weaponLevel=Math.max(0,Math.min(5,Number(saveData.weapon)||0));
 let bootsLevel=Math.max(0,Math.min(5,Number(saveData.boots)||0));
 let speedLevel=Math.max(0,Math.min(5,Number(saveData.speed)||0));
@@ -60,9 +68,14 @@ function sound(freq=440,duration=.09,type="sine"){
  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.08,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}
 }
 function saveProgress(){
- const data={weapon:weaponLevel,boots:bootsLevel,speed:speedLevel,bosses:achievements.boss?1:0,chests:achievements.chest?1:0,levels:achievements.level?1:0};
+ const data={weapon:weaponLevel,boots:bootsLevel,speed:speedLevel,bosses:achievements.boss?1:0,chests:achievements.chest?1:0,levels:achievements.level?1:0,score,coins};
  try{localStorage.setItem("pn_save_v5",JSON.stringify(data));localStorage.setItem("pn_unlocked",String(unlocked));}catch(e){}
- updateUpgradeInfo();
+ updateUpgradeInfo();updateShop();
+}
+function updateShop(){
+ const set=(id,value)=>{const el=$(id);if(el)el.textContent=value};
+ set("shopCoins",coins);set("shopWeapon",weaponLevel);set("shopBoots",bootsLevel);set("shopSpeed",speedLevel);
+ [["Weapon",weaponLevel],["Boots",bootsLevel],["Speed",speedLevel]].forEach(([name,lv])=>{set("cost"+name,10+lv*10);const b=$("shopBuy"+name);if(b){b.disabled=lv>=5;const costEl=$("cost"+name);if(costEl)costEl.textContent=10+lv*10;if(lv>=5)b.textContent="MAKSIMUM";}});
 }
 function updateUpgradeInfo(){
  const count=Object.values(achievements).filter(Boolean).length;
@@ -95,10 +108,11 @@ function makeWorld(){
   bosses.push({x:start+970,y:ground-94,hp:3,maxHp:3,alive:true,dir:1,min:start+920,max:start+1010});
  }
 }
-function resetGame(){
+function resetGame(clearStats=true){
+ if(clearStats){score=0;coins=0;}
  player={x:70,y:ground-66,vx:0,vy:0,w:38,h:66,onGround:true,face:1};
  camera=0;score=0;coins=0;lives=3;level=1;running=false;paused=false;gameOver=false;nextBonusLife=10;invulnerable=0;frame=0;powerCooldown=0;keys.left=keys.right=false;$("pause").textContent="⏸ JEDA";
- makeWorld();updateInfo();$("message").textContent="Tekan MULAI untuk memulai petualangan!";draw();
+ makeWorld();updateInfo();saveProgress();$("message").textContent="Tekan MULAI untuk memulai petualangan!";draw();
 }
 function updateInfo(){
  while(coins>=nextBonusLife){lives++;nextBonusLife+=10;$("message").textContent="❤️ Bonus! Kamu mendapat 1 nyawa tambahan!";}
@@ -153,18 +167,18 @@ function update(){
  if(player.y+player.h>=ground){player.y=ground-player.h;player.vy=0;player.onGround=true}else player.onGround=false;
  camera=Math.max(0,Math.min(worldWidth-960,player.x-300));
  treasure.forEach(c=>{if(!c.taken&&Math.abs(player.x-c.x)<35&&Math.abs(player.y+30-c.y)<65){c.taken=true;coins++;score+=10;sound(780,.07);
-  updateInfo()}});
+  updateInfo();saveProgress()}});
  obstacles.forEach(o=>{if(player.x+player.w>o.x&&player.x<o.x+o.w&&player.y+player.h>ground-o.h&&player.y<ground)hurt()});
  shots.forEach(sh=>{sh.x+=sh.vx;bosses.forEach(b=>{if(b.alive&&Math.abs(sh.x-b.x)<48&&Math.abs(sh.y-(b.y+25))<58){b.hp-=sh.damage||1;sh.x=worldWidth+200;sound(520,.08);if(b.hp<=0){b.alive=false;score+=150;coins+=3;achievements.boss=true;saveProgress();$("message").textContent="🏆 Bos dikalahkan! +3 koin dan 150 poin!";sound(980,.2);updateInfo()}}})});
  chests.forEach(c=>{if(!c.opened&&Math.abs(player.x-c.x)<42&&player.y+player.h>c.y){c.opened=true;coins+=5;score+=100;achievements.chest=true;saveProgress();$("message").textContent="🎁 Peti harta terbuka! +5 koin dan 100 poin!";sound(880,.16);updateInfo()}});
  bosses.forEach(b=>{if(!b.alive)return;b.x+=b.dir;if(b.x<b.min||b.x>b.max)b.dir*=-1;if(player.x+player.w>b.x-42&&player.x<b.x+42&&player.y+player.h>b.y&&player.y<b.y+65)hurt()});
  enemies.forEach(e=>{if(!e.alive)return;e.x+=e.dir*e.speed;if(e.x<e.min||e.x>e.max)e.dir*=-1;
   let hit=player.x+player.w>e.x-12&&player.x<e.x+30&&player.y+player.h>e.y-30&&player.y<e.y+10;
-  if(hit){if(player.vy>2&&player.y+player.h<e.y+12){e.alive=false;player.vy=-9;score+=25;sound(600,.1);updateInfo()}else hurt()}
+  if(hit){if(player.vy>2&&player.y+player.h<e.y+12){e.alive=false;player.vy=-9;score+=25;sound(600,.1);updateInfo();saveProgress()}else hurt()}
  });
  let newLevel=Math.min(totalLevels,Math.floor(player.x/levelLength)+1);
- if(newLevel>level){level=newLevel;unlocked=Math.max(unlocked,level);achievements.level=true;saveProgress();$("message").textContent="⭐ Hebat! Selamat datang di Level "+level+"!";score+=50;sound(900,.18);updateInfo()}
- if(player.x>=worldWidth-70){running=false;gameOver=true;level=10;score+=500;$("message").textContent="🏆 SELAMAT! Semua 10 level berhasil diselesaikan!";updateInfo()}
+ if(newLevel>level){level=newLevel;unlocked=Math.max(unlocked,level);achievements.level=true;saveProgress();$("message").textContent="⭐ Hebat! Selamat datang di Level "+level+"!";score+=50;sound(900,.18);updateInfo();saveProgress()}
+ if(player.x>=worldWidth-70){running=false;gameOver=true;level=10;score+=500;$("message").textContent="🏆 SELAMAT! Semua 10 level berhasil diselesaikan!";updateInfo();saveProgress()}
  if(invulnerable>0)invulnerable--;updateInfo();
 }
 function loop(time){if(time-lastTime>16){update();draw();lastTime=time}requestAnimationFrame(loop)}
@@ -182,10 +196,16 @@ bindMove("left","left");bindMove("right","right");
 $("upgradeWeapon").addEventListener("click",()=>buyUpgrade("weapon"));
 $("upgradeBoots").addEventListener("click",()=>buyUpgrade("boots"));
 $("upgradeSpeed").addEventListener("click",()=>buyUpgrade("speed"));
+$("openShop").addEventListener("click",()=>{$("shopPanel").hidden=false;updateShop();});
+$("closeShop").addEventListener("click",()=>{$("shopPanel").hidden=true;});
+$("shopBuyWeapon").addEventListener("click",()=>buyUpgrade("weapon"));
+$("shopBuyBoots").addEventListener("click",()=>buyUpgrade("boots"));
+$("shopBuySpeed").addEventListener("click",()=>buyUpgrade("speed"));
 window.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;if(e.key==="ArrowRight"||e.key==="d")keys.right=true;if(e.key==="ArrowUp"||e.key===" ")jump()});
 window.addEventListener("keyup",e=>{if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;if(e.key==="ArrowRight"||e.key==="d")keys.right=false});
 window.addEventListener("blur",()=>{keys.left=false;keys.right=false});
-resetGame();saveProgress();requestAnimationFrame(loop);
+resetGame(false);saveProgress();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
