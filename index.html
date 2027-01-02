@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Petualangan Nusantara 5.2</title>
+<title>Petualangan Nusantara 5.2.1</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#103526;color:#fff;font-family:Arial,sans-serif;text-align:center;user-select:none;touch-action:manipulation}
@@ -46,7 +46,7 @@ small{display:block;padding:15px;color:#c5dfd0}
 <button class="utility" id="upgradeWeapon">⚔️ UPGRADE SENJATA</button><button class="utility" id="upgradeBoots">👟 UPGRADE LOMPAT</button><button class="utility" id="upgradeSpeed">🏃 UPGRADE KECEPATAN</button><button class="start" id="openShop">🏪 TOKO UPGRADE</button>
 </div>
 <section id="shopPanel" hidden><div class="shopHead"><h2>🏪 TOKO UPGRADE</h2><strong>Koin: <span id="shopCoins">0</span></strong><button id="closeShop">✖ TUTUP</button></div><p>Pilih peningkatan untuk memperkuat petualanganmu.</p><div class="shopGrid"><article class="shopItem"><div class="emoji">⚔️</div><h3>Senjata</h3><p>Level: <b id="shopWeapon">0</b>/5</p><p>Jurus lebih kuat.</p><button id="shopBuyWeapon">BELI • <span id="costWeapon">10</span> KOIN</button></article><article class="shopItem"><div class="emoji">👟</div><h3>Lompatan</h3><p>Level: <b id="shopBoots">0</b>/5</p><p>Lompatan lebih tinggi.</p><button id="shopBuyBoots">BELI • <span id="costBoots">10</span> KOIN</button></article><article class="shopItem"><div class="emoji">🏃</div><h3>Kecepatan</h3><p>Level: <b id="shopSpeed">0</b>/5</p><p>Berlari lebih cepat.</p><button id="shopBuySpeed">BELI • <span id="costSpeed">10</span> KOIN</button></article></div></section>
-<small>Petualangan Nusantara 2D • Versi 5.2</small>
+<small>Petualangan Nusantara 2D • Versi 5.2.1</small>
 <script>
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d"),$=id=>document.getElementById(id);
 const colors={bima:{shirt:"#2585ed",pants:"#202b42"},raka:{shirt:"#22a65a",pants:"#202b42"},dion:{shirt:"#e74848",pants:"#202b42"},aldi:{shirt:"#ffcc27",pants:"#80522d"}};
@@ -111,7 +111,7 @@ function makeWorld(){
 function resetGame(clearStats=true){
  if(clearStats){score=0;coins=0;}
  player={x:70,y:ground-66,vx:0,vy:0,w:38,h:66,onGround:true,face:1};
- camera=0;score=0;coins=0;lives=3;level=1;running=false;paused=false;gameOver=false;nextBonusLife=10;invulnerable=0;frame=0;powerCooldown=0;keys.left=keys.right=false;$("pause").textContent="⏸ JEDA";
+ camera=0;lives=3;level=1;running=false;paused=false;gameOver=false;nextBonusLife=10;invulnerable=0;frame=0;powerCooldown=0;keys.left=keys.right=false;$("pause").textContent="⏸ JEDA";
  makeWorld();updateInfo();saveProgress();$("message").textContent="Tekan MULAI untuk memulai petualangan!";draw();
 }
 function updateInfo(){
