@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Petualangan Nusantara 5.3.2</title>
+<title>Petualangan Nusantara 5.3.3</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#103526;color:#fff;font-family:Arial,sans-serif;text-align:center;user-select:none;touch-action:manipulation}
@@ -24,17 +24,11 @@ small{display:block;padding:15px;color:#c5dfd0}
 .shopItem{background:#e2f6ed;color:#173326;border-radius:14px;padding:12px;box-shadow:0 4px #b27c12}
 .shopItem .emoji{font-size:30px}.shopItem h3{margin:5px 0;font-size:17px}.shopItem p{margin:5px 0;font-size:14px}
 .shopItem button{width:100%;margin-top:8px;font-size:15px;padding:10px;background:#ffca35;min-width:0}
-
 #shopPanel{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.72);padding:16px;overflow:auto;display:flex;align-items:center;justify-content:center}
 #shopPanel[hidden]{display:none!important}
 .shopDialog{width:100%;max-width:640px;max-height:90vh;overflow:auto;background:#174a35;border:3px solid #ffcf43;border-radius:18px;padding:16px;color:#fff;box-shadow:0 10px 30px #0008}
-.shopHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.shopGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-top:12px}
-.shopItem{background:#e2f6ed;color:#173326;border-radius:14px;padding:12px;box-shadow:0 4px #b27c12}
-.shopItem .emoji{font-size:30px}.shopItem h3{margin:5px}.shopItem p{margin:7px 0;font-size:14px}
-.shopItem button{width:100%;min-width:0;font-size:14px;padding:10px;background:#ffca35}
-.shopItem button:disabled{opacity:.6}
 .shopBar{height:8px;background:#c4d8cf;border-radius:8px;overflow:hidden;margin:8px 0}.shopBar span{display:block;height:100%;background:#29b96c;width:0%}
+.shopItem button:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -56,27 +50,26 @@ small{display:block;padding:15px;color:#c5dfd0}
 <button id="restart">🔄 ULANGI</button><button class="utility" id="sound">🔊 SUARA</button>
 <button class="utility" id="upgradeWeapon">⚔️ UPGRADE SENJATA</button><button class="utility" id="upgradeBoots">👟 UPGRADE LOMPAT</button><button class="utility" id="upgradeSpeed">🏃 UPGRADE KECEPATAN</button><button class="start" id="openShop">🏪 TOKO UPGRADE</button>
 </div>
-<section id="shopPanel" hidden role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shopDialog"><div class="shopHead"><h2 id="shopTitle">🏪 TOKO UPGRADE</h2><strong>🪙 Koin: <span id="shopCoins">0</span></strong><button id="closeShop" type="button">✖ TUTUP</button></div><p>Pilih peningkatan untuk memperkuat petualanganmu.</p><div class="shopGrid">
-<article class="shopItem"><div class="emoji">⚔️</div><h3>Senjata</h3><p>Level <b id="shopWeapon">0</b>/5</p><div class="shopBar"><span id="barWeapon"></span></div><p>Jurus lebih kuat.</p><button id="shopBuyWeapon" type="button">BELI</button></article>
-<article class="shopItem"><div class="emoji">👟</div><h3>Lompatan</h3><p>Level <b id="shopBoots">0</b>/5</p><div class="shopBar"><span id="barBoots"></span></div><p>Lompatan lebih tinggi.</p><button id="shopBuyBoots" type="button">BELI</button></article>
-<article class="shopItem"><div class="emoji">🏃</div><h3>Kecepatan</h3><p>Level <b id="shopSpeed">0</b>/5</p><div class="shopBar"><span id="barSpeed"></span></div><p>Berlari lebih cepat.</p><button id="shopBuySpeed" type="button">BELI</button></article>
-</div><p>Harga mulai 10 koin dan bertambah 10 koin setiap level.</p></div></section>
-<small>Petualangan Nusantara 2D • Versi 5.3.2</small>
+<section id="shopPanel" hidden role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shopDialog"><div class="shopHead"><h2 id="shopTitle">🏪 TOKO UPGRADE</h2><strong>🪙 Koin: <span id="shopCoins">0</span></strong><button id="closeShop" type="button">✖ TUTUP</button></div><p>Pilih peningkatan untuk memperkuat petualanganmu.</p><div class="shopGrid"><article class="shopItem"><div class="emoji">⚔️</div><h3>Senjata</h3><p>Level <b id="shopWeapon">0</b>/5</p><div class="shopBar"><span id="barWeapon"></span></div><p>Jurus lebih kuat.</p><button id="shopBuyWeapon" type="button">BELI</button></article><article class="shopItem"><div class="emoji">👟</div><h3>Lompatan</h3><p>Level <b id="shopBoots">0</b>/5</p><div class="shopBar"><span id="barBoots"></span></div><p>Lompatan lebih tinggi.</p><button id="shopBuyBoots" type="button">BELI</button></article><article class="shopItem"><div class="emoji">🏃</div><h3>Kecepatan</h3><p>Level <b id="shopSpeed">0</b>/5</p><div class="shopBar"><span id="barSpeed"></span></div><p>Berlari lebih cepat.</p><button id="shopBuySpeed" type="button">BELI</button></article></div><p>Harga mulai 10 koin dan bertambah 10 koin setiap level.</p></div></section>
+<small>Petualangan Nusantara 2D • Versi 5.2.1</small>
 <script>
 const canvas=document.getElementById("game"),ctx=canvas.getContext("2d"),$=id=>document.getElementById(id);
+// Akses penyimpanan dibuat aman agar kegagalan localStorage tidak menghentikan game.
+const storageGet=(key,fallback=null)=>{try{const v=window.localStorage.getItem(key);return v===null?fallback:v}catch(e){return fallback}};
+const storageSet=(key,value)=>{try{window.localStorage.setItem(key,String(value));return true}catch(e){return false}};
 const colors={bima:{shirt:"#2585ed",pants:"#202b42"},raka:{shirt:"#22a65a",pants:"#202b42"},dion:{shirt:"#e74848",pants:"#202b42"},aldi:{shirt:"#ffcc27",pants:"#80522d"}};
 const ground=450,levelLength=1100,totalLevels=10,worldWidth=levelLength*totalLevels;
 let hero="bima",player={},camera=0,score=0,coins=0,lives=3,level=1,running=false,paused=false,gameOver=false,nextBonusLife=10;
 let keys={left:false,right:false},treasure=[],enemies=[],obstacles=[],chests=[],bosses=[],shots=[],lastTime=0,invulnerable=0,frame=0,powerCooldown=0;
-let unlocked=Math.max(1,Number(localStorage.getItem("pn_unlocked")||1));
+let unlocked=Math.max(1,Number(storageGet("pn_unlocked")||1));
 let saveData={weapon:0,boots:0,speed:0,bosses:0,chests:0,levels:0,score:0,coins:0};
-try{const saved=JSON.parse(localStorage.getItem("pn_save_v5")||"{}");saveData={...saveData,...saved};}catch(e){}
+try{const saved=JSON.parse(storageGet("pn_save_v5","{}")||"{}");saveData={...saveData,...saved};}catch(e){}
 score=Math.max(0,Number(saveData.score)||0);coins=Math.max(0,Number(saveData.coins)||0);
 let weaponLevel=Math.max(0,Math.min(5,Number(saveData.weapon)||0));
 let bootsLevel=Math.max(0,Math.min(5,Number(saveData.boots)||0));
 let speedLevel=Math.max(0,Math.min(5,Number(saveData.speed)||0));
 let achievements={boss:!!saveData.bosses,chest:!!saveData.chests,level:!!saveData.levels,upgrade:weaponLevel+bootsLevel+speedLevel>0};
-let soundOn=true,audioCtx=null,best=Number(localStorage.getItem("pn_best")||0);
+let soundOn=true,audioCtx=null,best=Number(storageGet("pn_best")||0);
 $("best").textContent=best;
 function sound(freq=440,duration=.09,type="sine"){
  if(!soundOn)return;
@@ -84,15 +77,14 @@ function sound(freq=440,duration=.09,type="sine"){
 }
 function saveProgress(){
  const data={weapon:weaponLevel,boots:bootsLevel,speed:speedLevel,bosses:achievements.boss?1:0,chests:achievements.chest?1:0,levels:achievements.level?1:0,score,coins};
- try{localStorage.setItem("pn_save_v5",JSON.stringify(data));localStorage.setItem("pn_unlocked",String(unlocked));}catch(e){}
+ try{storageSet("pn_save_v5",JSON.stringify(data));storageSet("pn_unlocked",String(unlocked));}catch(e){}
  updateUpgradeInfo();updateShop();
 }
 function updateShop(){
  const put=(id,value)=>{const el=$(id);if(el)el.textContent=String(value)};
  put("shopCoins",coins);
  [["Weapon",weaponLevel],["Boots",bootsLevel],["Speed",speedLevel]].forEach(([name,lv])=>{
-  put("shop"+name,lv);
-  const bar=$("bar"+name);if(bar)bar.style.width=(Math.max(0,Math.min(5,lv))*20)+"%";
+  put("shop"+name,lv);const bar=$("bar"+name);if(bar)bar.style.width=(Math.max(0,Math.min(5,lv))*20)+"%";
   const cost=10+lv*10,btn=$("shopBuy"+name);
   if(btn){btn.disabled=lv>=5||coins<cost;btn.textContent=lv>=5?"MAKSIMUM":(coins<cost?"KOIN BELUM CUKUP":"BELI • "+cost+" KOIN");}
  });
@@ -137,7 +129,7 @@ function resetGame(clearStats=true){
 function updateInfo(){
  while(coins>=nextBonusLife){lives++;nextBonusLife+=10;$("message").textContent="❤️ Bonus! Kamu mendapat 1 nyawa tambahan!";}
  $("score").textContent=score;$("coins").textContent=coins;$("lives").textContent=lives;$("level").textContent=level;$("unlocked").textContent=unlocked;
- if(score>best){best=score;localStorage.setItem("pn_best",best);$("best").textContent=best}updateUpgradeInfo();updateShop();
+ if(score>best){best=score;storageSet("pn_best",best);$("best").textContent=best}updateUpgradeInfo();
 }
 function drawBackground(){
  const biomes=[{a:"#62bce8",b:"#d9efc3",leaf:"#32834c",floor:"#37834b",name:"HUTAN"},{a:"#f5b66b",b:"#ffe7ad",leaf:"#a8794a",floor:"#a66b37",name:"GUNUNG"},{a:"#4c9bc4",b:"#c4e6e8",leaf:"#527e82",floor:"#497b73",name:"GUA"},{a:"#42b9d4",b:"#f5df9c",leaf:"#d2a65a",floor:"#c59a51",name:"PANTAI"}];
@@ -211,4 +203,6 @@ $("hero").addEventListener("change",e=>{hero=e.target.value;draw()});
 $("start").addEventListener("click",startGame);$("pause").addEventListener("click",togglePause);$("restart").addEventListener("click",resetGame);
 $("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});
 $("power").addEventListener("pointerdown",e=>{e.preventDefault();usePower()});
-$("sound").addE
+$("sound").addEventListener("click",()=>{soundOn=!soundOn;$("sound").textContent=soundOn?"🔊 SUARA":"🔇 SENYAP";if(soundOn)sound(520,.08)});
+bindMove("left","left");bindMove("right","right");
+$("upgradeWeapon").addEventListener("click"
